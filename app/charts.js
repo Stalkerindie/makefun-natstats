@@ -113,6 +113,43 @@ export function buildSparkline(values, selectedIndex, color = '#0d6e6e') {
   return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Grafik mini"><polyline points="${points}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${x(selectedIndex)}" cy="${y(values[selectedIndex])}" r="6" fill="white" stroke="${color}" stroke-width="3"/></svg>`;
 }
 
+export function buildIndexedCompareChart({ primary, compare = null, years, selectedIndex }) {
+  const width = 320;
+  const height = 88;
+  const left = 32;
+  const right = 8;
+  const top = 8;
+  const bottom = 70;
+  const indexSeries = (values) => {
+    const base = values[0];
+    return values.map((value) => (base === 0 ? 0 : (value / Math.abs(base)) * 100));
+  };
+  const series = [{ ...primary, indexed: indexSeries(primary.values) }];
+  if (compare) series.push({ ...compare, indexed: indexSeries(compare.values) });
+  const allValues = series.flatMap((item) => item.indexed);
+  let min = Math.min(...allValues);
+  let max = Math.max(...allValues);
+  if (min === max) { min -= 5; max += 5; }
+  const pad = (max - min) * 0.14;
+  min -= pad;
+  max += pad;
+  const x = (index) => left + (index / Math.max(1, years.length - 1)) * (width - left - right);
+  const y = (value) => top + ((max - value) / (max - min)) * (bottom - top);
+  const grid = [0, 0.5, 1].map((ratio) => {
+    const value = min + (max - min) * ratio;
+    return `<g><line x1="${left}" y1="${y(value)}" x2="${width - right}" y2="${y(value)}" stroke="#dce4dc" stroke-width="1"/><text x="${left - 4}" y="${y(value) + 3}" text-anchor="end" font-size="9" fill="#5d737b">${formatDecimal(value, 0)}</text></g>`;
+  }).join('');
+  const zeroLine = min < 0 && max > 0 ? `<line x1="${left}" y1="${y(0)}" x2="${width - right}" y2="${y(0)}" stroke="#102a33" stroke-width="1" stroke-dasharray="4 4"/>` : '';
+  const lines = series.map((item) => {
+    const points = item.indexed.map((value, index) => `${x(index)},${y(value)}`).join(' ');
+    const dots = item.indexed.map((value, index) => `<circle cx="${x(index)}" cy="${y(value)}" r="${index === selectedIndex ? 4.6 : 2.4}" fill="${index === selectedIndex ? '#ffffff' : item.color}" stroke="${item.color}" stroke-width="2.4"><title>${item.name} ${years[index]}: indeks ${formatDecimal(value, 1)}</title></circle>`).join('');
+    return `<polyline points="${points}" fill="none" stroke="${item.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${dots}`;
+  }).join('');
+  const labels = years.map((year, index) => `<text x="${x(index)}" y="84" text-anchor="middle" font-size="9" font-weight="${index === selectedIndex ? 900 : 600}" fill="${index === selectedIndex ? '#083f4d' : '#5d737b'}">${year}</text>`).join('');
+  const selectedGuide = `<line x1="${x(selectedIndex)}" y1="${top}" x2="${x(selectedIndex)}" y2="${bottom}" stroke="#e9a13b" stroke-width="1.6" stroke-dasharray="3 4"/>`;
+  return `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Grafik perbandingan terindeks 2019 sama dengan 100">${grid}${zeroLine}${selectedGuide}${lines}${labels}</svg>`;
+}
+
 export function legendHtml(items) {
   return `<div class="legend">${items.map((item) => `<span><i style="background:${item.color}"></i>${item.label ?? item.name}</span>`).join('')}</div>`;
 }
