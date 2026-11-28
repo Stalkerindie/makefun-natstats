@@ -1,4 +1,4 @@
-import { CATEGORIES, DEFAULT_YEAR_INDEX, YEARS, indicatorById, valueAt } from './data.js';
+import { CATEGORIES, DEFAULT_YEAR_INDEX, INDICATORS, YEARS, indicatorById, valueAt } from './data.js';
 import { formatIndicatorValue } from './charts.js';
 import { getFilteredIndicators, renderRoute } from './views.js';
 
@@ -33,6 +33,7 @@ function readStateFromHash() {
     sortKey: params.get('sort') ?? 'name',
     sortDir: params.get('dir') === 'desc' ? 'desc' : 'asc',
     selectedIndicator: params.get('ind') ?? 'populasi',
+    compareIndicator: INDICATORS.some((item) => item.id === params.get('cmp')) ? params.get('cmp') : 'pengangguran',
     region: params.get('region') ?? 'Semua',
     provinceId: params.get('prov') ?? 'dki-jakarta',
   };
@@ -48,6 +49,7 @@ function routeHash(nextState) {
     if (nextState.sortKey !== 'name') params.set('sort', nextState.sortKey);
     if (nextState.sortDir !== 'asc') params.set('dir', nextState.sortDir);
     if (nextState.selectedIndicator !== 'populasi') params.set('ind', nextState.selectedIndicator);
+    if (nextState.compareIndicator !== 'pengangguran') params.set('cmp', nextState.compareIndicator);
   }
   if (nextState.route === 'wilayah') {
     if (nextState.region !== 'Semua') params.set('region', nextState.region);
@@ -107,7 +109,7 @@ function handleAppClick(event) {
   if (action === 'category') updateState({ category: button.dataset.value });
   if (action === 'province') updateState({ provinceId: button.dataset.id });
   if (action === 'download-csv') downloadCsv();
-  if (action === 'reset-data') updateState({ query: '', category: 'Semua', sortKey: 'name', sortDir: 'asc', selectedIndicator: 'populasi' });
+  if (action === 'reset-data') updateState({ query: '', category: 'Semua', sortKey: 'name', sortDir: 'asc', selectedIndicator: 'populasi', compareIndicator: 'pengangguran' });
   if (action === 'select-indicator') {
     const indicator = indicatorById(button.dataset.id);
     if (state.route === 'data') updateState({ selectedIndicator: indicator.id });
@@ -127,6 +129,7 @@ function handleAppChange(event) {
   if (!control) return;
   if (control.dataset.action === 'year') updateState({ yearIndex: Number(control.value) });
   if (control.dataset.action === 'region') updateState({ region: control.value });
+  if (control.dataset.action === 'compare') updateState({ compareIndicator: control.value });
 }
 
 function handleAppInput(event) {
