@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NusaData — Atlas Statistik Indonesia</title>
+  <meta name="description" content="Dashboard statistik Indonesia: demografi, ekonomi, kesehatan, pendidikan, wilayah, dan penjelajah indikator.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#/" aria-label="NusaData beranda">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span><strong>NusaData</strong><small>Atlas Statistik Indonesia</small></span>
+    </a>
+    <nav class="main-nav" id="mainNav" aria-label="Navigasi utama">
+      <a href="#/" data-route="home">Ringkasan</a>
+      <a href="#/demografi" data-route="demografi">Demografi</a>
+      <a href="#/ekonomi" data-route="ekonomi">Ekonomi</a>
+      <a href="#/kesehatan" data-route="kesehatan">Kesehatan</a>
+      <a href="#/pendidikan" data-route="pendidikan">Pendidikan</a>
+      <a href="#/wilayah" data-route="wilayah">Wilayah</a>
+      <a href="#/data" data-route="data">Data</a>
+    </nav>
+    <form class="global-search" id="globalSearchForm" role="search">
+      <label class="sr-only" for="globalSearchInput">Cari indikator</label>
+      <input id="globalSearchInput" type="search" placeholder="Cari inflasi, stunting…" autocomplete="off">
+      <button type="submit">Cari</button>
+    </form>
+  </header>
+
+  <main id="app" class="page-shell" aria-live="polite"></main>
+  <noscript><p class="noscript-note">Aktifkan JavaScript untuk membuka grafik dan penjelajah indikator NusaData.</p></noscript>
+
+  <footer class="site-footer" id="siteFooter">
+    <div>
+      <strong>NusaData</strong>
+      <p>Snapshot publik dibulatkan untuk pembacaan cepat. Gunakan rilis resmi BPS, World Bank, dan kementerian terkait untuk keputusan formal.</p>
+    </div>
+    <nav aria-label="Tautan bawah">
+      <a href="#/demografi">Demografi</a>
+      <a href="#/ekonomi">Ekonomi</a>
+      <a href="#/kesehatan">Kesehatan</a>
+      <a href="#/pendidikan">Pendidikan</a>
+      <a href="#/wilayah">Wilayah</a>
+      <a href="#/data">Semua indikator</a>
+    </nav>
+  </footer>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
