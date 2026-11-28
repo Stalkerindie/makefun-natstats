@@ -1,5 +1,5 @@
 import { AGE_GROUPS, CATEGORIES, ECONOMIC_SECTORS, INDICATORS, ISLAND_SHARES, PROVINCES, SOURCE_NOTE, YEARS, indicatorById, valueAt } from './data.js';
-import { buildDonutChart, buildGroupedBars, buildLineChart, buildSparkline, formatChange, formatDecimal, formatIndicatorValue, legendHtml } from './charts.js';
+import { buildDonutChart, buildGroupedBars, buildIndexedCompareChart, buildLineChart, formatChange, formatDecimal, formatIndicatorValue, legendHtml } from './charts.js';
 
 const LOWER_IS_BETTER = new Set(['inflasi', 'pengangguran', 'kemiskinan', 'stunting', 'rasio-ketergantungan', 'emisi-per-kapita']);
 
@@ -180,6 +180,35 @@ export function getFilteredIndicators(state) {
   });
 }
 
+function compactChange(indicator, current, previous) {
+  if (previous === undefined) return '—';
+  const diff = current - previous;
+  if (indicator.changeType === 'pp') return `${diff > 0 ? '+' : ''}${formatDecimal(diff, 2)} poin`;
+  const pct = previous === 0 ? 0 : (diff / Math.abs(previous)) * 100;
+  return `${pct > 0 ? '+' : ''}${formatDecimal(pct, 1)}%`;
+}
+
+function comparePanel(selected, state) {
+  const compare = INDICATORS.find((item) => item.id === state.compareIndicator) ?? indicatorById('pengangguran');
+  const same = compare.id === selected.id;
+  const options = INDICATORS.map((item) => `<option value="${item.id}" ${item.id === compare.id ? 'selected' : ''}>${item.name}</option>`).join('');
+  const chart = buildIndexedCompareChart({
+    primary: { name: selected.name, values: selected.values, color: '#0d6e6e' },
+    compare: same ? null : { name: compare.name, values: compare.values, color: '#d95f4b' },
+    years: YEARS,
+    selectedIndex: state.yearIndex,
+  });
+  const legendItems = [{ label: `${selected.name} · ${formatIndicatorValue(selected, valueAt(selected, state.yearIndex))}`, color: '#0d6e6e' }];
+  if (!same) legendItems.push({ label: `${compare.name} · ${formatIndicatorValue(compare, valueAt(compare, state.yearIndex))}`, color: '#d95f4b' });
+  const rows = YEARS.map((year, index) => {
+    const current = valueAt(selected, index);
+    const previous = index > 0 ? valueAt(selected, index - 1) : undefined;
+    const selectedRow = index === state.yearIndex ? ' class="is-selected"' : '';
+    return `<tr${selectedRow}><td>${year}</td><td><strong>${formatIndicatorValue(selected, current)}</strong></td><td>${same ? '—' : formatIndicatorValue(compare, valueAt(compare, index))}</td><td><span class="yoy ${deltaClass(selected, current, previous)}">${compactChange(selected, current, previous)}</span></td></tr>`;
+  }).join('');
+  return `<section class="compare-box" aria-label="Bandingkan indikator"><label for="compareSelect">Bandingkan dengan<select id="compareSelect" data-action="compare">${options}</select></label><div class="chart-wrap">${chart}</div>${legendHtml(legendItems)}<p class="compare-note">Indeks ${YEARS[0]} = 100; tabel nilai asli, baris kuning ${YEARS[state.yearIndex]}.</p>${same ? '<p class="compare-note">Pembanding sama dengan indikator utama — pilih indikator lain untuk melihat dua garis.</p>' : ''}<div class="compare-table-wrap"><table class="compare-table"><thead><tr><th>Tahun</th><th>${selected.name}</th><th>${compare.name}</th><th>Δ YoY</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
 function sortButton(state, key, label) {
   const active = state.sortKey === key;
   const arrow = active ? (state.sortDir === 'desc' ? ' ↓' : ' ↑') : '';
@@ -191,7 +220,7 @@ export function renderDataExplorer(state) {
   const selected = filtered.find((indicator) => indicator.id === state.selectedIndicator) ?? filtered[0] ?? indicatorById(state.selectedIndicator);
   const chips = CATEGORIES.map((category) => `<button type="button" data-action="category" data-value="${category}" class="${state.category === category ? 'active' : ''}">${category}</button>`).join('');
   const rows = filtered.map((indicator) => `<tr><td><button class="row-link" type="button" data-action="select-indicator" data-id="${indicator.id}">${indicator.name}</button><br><small>${indicator.unit}</small></td><td>${indicator.category}</td><td><strong>${formatIndicatorValue(indicator, valueAt(indicator, state.yearIndex))}</strong></td><td>${indicator.source}<br><small>${YEARS[state.yearIndex]}</small></td></tr>`).join('');
-  const detail = selected ? `<aside class="detail-card"><span class="source-pill">${selected.category} · ${selected.source} · ${YEARS[state.yearIndex]}</span><h2>${selected.name}</h2><div class="detail-value">${formatIndicatorValue(selected, valueAt(selected, state.yearIndex))}</div><p>${selected.description}</p><div class="chart-wrap">${buildSparkline(selected.values, state.yearIndex)}</div><p><small>Seri ${YEARS[0]}–${YEARS[YEARS.length - 1]} · satuan ${selected.unit}</small></p><button class="primary-btn" type="button" data-action="download-csv">Unduh CSV hasil saring</button></aside>` : '';
+  const detail = selected ? `<aside class="detail-card"><span class="source-pill">${selected.category} · ${selected.source} · ${YEARS[state.yearIndex]}</span><h2>${selected.name}</h2><div class="detail-value">${formatIndicatorValue(selected, valueAt(selected, state.yearIndex))}</div><p>${selected.description}</p><button class="primary-btn" type="button" data-action="download-csv">Unduh CSV hasil saring</button>${comparePanel(selected, state)}</aside>` : '';
   return `${pageHead('Penjelajah data', 'Cari, saring, urutkan, lalu unduh.', 'Ketik kata kunci seperti inflasi atau stunting. Klik indikator untuk melihat trennya; tombol CSV mengunduh hasil saring saat ini.')}${yearToolbar(state)}
   <section class="data-layout"><article class="panel"><div class="search-box"><label for="indicatorSearch">Cari indikator</label><input id="indicatorSearch" type="search" value="${escapeHtml(state.query ?? '')}" placeholder="inflasi, stunting, internet…" autocomplete="off"></div><div class="chip-row" aria-label="Saring kategori">${chips}</div><p><strong>${filtered.length}</strong> indikator tampil untuk ${YEARS[state.yearIndex]}.</p>${filtered.length ? `<div class="table-wrap"><table><thead><tr><th>${sortButton(state, 'name', 'Indikator')}</th><th>${sortButton(state, 'category', 'Kategori')}</th><th>${sortButton(state, 'value', `Nilai ${YEARS[state.yearIndex]}`)}</th><th>${sortButton(state, 'source', 'Sumber')}</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<div class="empty-state"><h2>Tidak ada indikator yang cocok</h2><p>Coba kata kunci lain atau reset saringan.</p><button class="primary-btn" type="button" data-action="reset-data">Reset saringan</button></div>`}</article>${detail}</section>`;
 }
